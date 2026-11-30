@@ -134,11 +134,6 @@
 }
 
 @layer base {
-  html,
-  body {
-    overscroll-behavior: none;
-  }
-
   html {
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
