@@ -1,9 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 
 import { useLocation } from '@tanstack/react-router';
 
 import { AppBanner } from '@/common/components';
-import { useIsDesktop } from '@/common/utils';
+import { cn, useIsDesktop } from '@/common/utils';
 import { Category } from '@/features/notice/viewmodels';
 
 import { BottomTabBar } from '../bottom-tab-bar';
@@ -22,8 +22,18 @@ function showCategoryChips(pathname: string) {
 
 export function NoticeShell({ children }: { children: ReactNode }) {
   const [deckScrolled, setDeckScrolled] = useState(false);
+  const [deckOverflowing, setDeckOverflowing] = useState(false);
   const { pathname } = useLocation();
   const isDesktop = useIsDesktop();
+
+  const deckRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const sync = () => setDeckOverflowing(el.scrollWidth > el.clientWidth);
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
@@ -48,7 +58,11 @@ export function NoticeShell({ children }: { children: ReactNode }) {
           {isDesktop ? <SidebarRail scrolled={deckScrolled} /> : null}
 
           <div
-            className="min-w-0 flex-1 overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:overflow-x-auto md:pb-0"
+            ref={deckRef}
+            className={cn(
+              'min-w-0 flex-1 overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:overflow-x-auto md:pb-0',
+              deckOverflowing && 'md:overscroll-x-contain',
+            )}
             onScroll={(e) => setDeckScrolled(e.currentTarget.scrollLeft > 0)}
           >
             <div className="flex w-full min-w-0 md:w-max md:min-w-full md:justify-center md:gap-5 md:px-5 md:py-6.5">
