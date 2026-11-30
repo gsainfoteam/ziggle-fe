@@ -57,4 +57,24 @@ describe('renderNoticeHtml linkify', () => {
   it('http(s) 외 스킴과 이메일은 링크로 만들지 않는다', () => {
     expect(links(renderNoticeHtml('<p>ftp://x.com a@b.com</p>'))).toEqual([]);
   });
+
+  it('한글이 URL 중간에 있으면 링크로 만들지 않는다', () => {
+    expect(links(renderNoticeHtml('<p>https://a.com/x한글/123</p>'))).toEqual(
+      [],
+    );
+    expect(
+      links(renderNoticeHtml('<p>https://a.com에서 확인</p>')).map((l) => l[0]),
+    ).toEqual(['https://a.com']);
+  });
+
+  it('smb:// 같은 비 http(s) URI는 링크로 만들지 않는다', () => {
+    expect(
+      links(renderNoticeHtml('<p>smb://files.example.com/share</p>')),
+    ).toEqual([]);
+    expect(
+      links(renderNoticeHtml('<p>files.example.com/share</p>')).map(
+        (l) => l[0],
+      ),
+    ).toEqual(['files.example.com/share']);
+  });
 });
