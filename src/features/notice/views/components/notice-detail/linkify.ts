@@ -1,7 +1,7 @@
 import { find } from 'linkifyjs';
 
 const HANGUL_REGEX = /[\u3131-\u318E\uAC00-\uD7A3]+/;
-const SKIP_SELECTOR = 'a, code, pre, script, style';
+const SKIP_SELECTOR = 'a, code, pre, script, style, textarea';
 
 type Part = string | { text: string; href: string };
 

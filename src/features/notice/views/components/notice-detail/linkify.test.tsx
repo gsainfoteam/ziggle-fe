@@ -77,4 +77,10 @@ describe('renderNoticeHtml linkify', () => {
       ),
     ).toEqual(['files.example.com/share']);
   });
+
+  it('textarea 안의 URL은 링크로 만들지 않는다', () => {
+    expect(
+      links(renderNoticeHtml('<textarea>https://a.com</textarea>')),
+    ).toEqual([]);
+  });
 });
