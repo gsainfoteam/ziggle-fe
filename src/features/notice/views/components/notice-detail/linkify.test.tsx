@@ -2,7 +2,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-
 import { NoticeDetailContent } from './content';
 
 const renderNoticeHtml = (content: string) =>
@@ -47,9 +46,15 @@ describe('renderNoticeHtml linkify', () => {
     expect(links(html)).toEqual([['https://y.com', 'https://x.com']]);
   });
 
-  it('http/www 외 스킴은 링크로 만들지 않는다', () => {
+  it('스킴 없는 도메인은 TLD가 유효할 때만 링크로 만든다', () => {
     expect(
-      links(renderNoticeHtml('<p>ftp://x.com a@b.com example.com</p>')),
-    ).toEqual([]);
+      links(renderNoticeHtml('<p>naver.com/a file.txt v1.2 3.14</p>')).map(
+        (l) => l[0],
+      ),
+    ).toEqual(['naver.com/a']);
+  });
+
+  it('http(s) 외 스킴과 이메일은 링크로 만들지 않는다', () => {
+    expect(links(renderNoticeHtml('<p>ftp://x.com a@b.com</p>'))).toEqual([]);
   });
 });

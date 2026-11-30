@@ -1,25 +1,26 @@
 import { find } from 'linkifyjs';
 
-// 한글/공백/태그 경계 문자에서 URL 후보를 끊는다 (한글 바로 뒤에 붙은 URL도 처리)
-const CANDIDATE_REGEX = /(?:https?:\/\/|www\.)[^\s<>"'ㄱ-ㆎ가-힣]+/gi;
+const HANGUL_REGEX = /[\u3131-\u318E\uAC00-\uD7A3]+/;
 const SKIP_SELECTOR = 'a, code, pre, script, style';
 
+type Part = string | { text: string; href: string };
+
 function toLinks(text: string) {
-  const parts: (string | { text: string; href: string })[] = [];
+  const parts: Part[] = [];
   let last = 0;
+  let offset = 0;
 
-  for (const match of text.matchAll(CANDIDATE_REGEX)) {
-    // linkifyjs가 끝의 `)` `.` `,` 등 구두점을 제외한 실제 URL 범위를 정한다
-    const link = find(match[0], { defaultProtocol: 'https' }).find(
-      (l) => l.type === 'url' && l.start === 0,
-    );
-    if (!link) continue;
-
-    const start = match.index;
-    const end = start + link.end;
-    if (start > last) parts.push(text.slice(last, start));
-    parts.push({ text: text.slice(start, end), href: link.href });
-    last = end;
+  // linkifyjs는 한글을 도메인/경로로 취급하므로 한글 구간에서 먼저 끊어 검사한다
+  for (const segment of text.split(new RegExp(`(${HANGUL_REGEX.source})`))) {
+    for (const link of find(segment, { defaultProtocol: 'https' })) {
+      // 이메일, ftp 등 http(s) 외 스킴은 제외
+      if (link.type !== 'url' || !/^https?:/i.test(link.href)) continue;
+      const start = offset + link.start;
+      if (start > last) parts.push(text.slice(last, start));
+      parts.push({ text: link.value, href: link.href });
+      last = offset + link.end;
+    }
+    offset += segment.length;
   }
 
   if (last === 0) return null;
