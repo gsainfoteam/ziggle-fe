@@ -2,6 +2,8 @@ import DOMPurify from 'isomorphic-dompurify';
 
 import { cn } from '@/common/utils';
 
+import { linkifyFragment } from './linkify';
+
 const COLOR_STYLE_PROPS = ['background', 'background-color', 'color'];
 const BORDER_STYLE_PROPS = [
   'border',
@@ -108,6 +110,15 @@ DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
   }
 });
 
+function renderNoticeHtml(content: string) {
+  const fragment = DOMPurify.sanitize(content, { RETURN_DOM_FRAGMENT: true });
+  linkifyFragment(fragment);
+  // DOMPurify가 만든 조각은 다른 window의 노드일 수 있어 같은 document로 직렬화한다
+  const container = fragment.ownerDocument.createElement('div');
+  container.append(fragment);
+  return container.innerHTML;
+}
+
 interface ContentProps {
   content: string;
 }
@@ -126,7 +137,7 @@ export function NoticeDetailContent({ content }: ContentProps) {
         '[&_td]:border [&_td]:border-current [&_th]:border [&_th]:border-current',
         '[&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2',
       )}
-      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }}
+      dangerouslySetInnerHTML={{ __html: renderNoticeHtml(content) }}
     />
   );
 }
