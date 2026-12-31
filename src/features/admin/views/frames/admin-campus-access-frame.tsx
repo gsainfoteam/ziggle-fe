@@ -4,12 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Loading, Toggle, confirmDialog } from '@/common/components';
 
-import {
-  getAdminErrorStatus,
-  useCampusAccess,
-  campusDate,
-  campusMidnight,
-} from '../../viewmodels';
+import { getAdminErrorStatus, useCampusAccess } from '../../viewmodels';
 
 export function AdminCampusAccessFrame() {
   const { t } = useTranslation('admin');
@@ -129,10 +124,8 @@ export function AdminCampusAccessFrame() {
                   aria-invalid={invalidWindow}
                   aria-describedby={invalidWindow ? 'campus-error' : undefined}
                   className="border-border focus:border-primary bg-background block min-h-12 w-full min-w-0 rounded-xl border px-3 text-base outline-none"
-                  value={campusDate(form[field])}
-                  onChange={(event) =>
-                    change({ [field]: campusMidnight(event.target.value) })
-                  }
+                  value={form[field]}
+                  onChange={(event) => change({ [field]: event.target.value })}
                 />
               </label>
             ))}

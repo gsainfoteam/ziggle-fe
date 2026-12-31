@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -78,6 +79,7 @@ function renderPage() {
       <AdminCampusAccessFrame />
     </QueryClientProvider>,
   );
+  return client;
 }
 const input = (key: string) =>
   screen.getByLabelText('campus.' + key) as HTMLInputElement;
@@ -99,6 +101,28 @@ describe('campus access settings', () => {
     renderPage();
     expect(get).not.toHaveBeenCalled();
   });
+
+  it.each(['start', 'email'])(
+    'preserves partial year input for %s',
+    async (field) => {
+      get.mockResolvedValue({ data: active, response: new Response() });
+      renderPage();
+      await screen.findByRole('switch');
+
+      for (const year of ['0002', '0020', '0202', '2027']) {
+        const date = year + '-05-01';
+        select(field, date);
+        expect(input(field).value).toBe(date);
+        if (field === 'email') {
+          expect(screen.getByText(year + '-05-08 00:00')).toBeTruthy();
+        }
+      }
+      select(field, '');
+      expect(input(field).value).toBe('');
+      expect(save().disabled).toBe(true);
+      expect(patch).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects incomplete or empty windows and submits just the three fields in KST', async () => {
     renderPage();
@@ -153,6 +177,30 @@ describe('campus access settings', () => {
         emailIssuedAt: active.emailIssuedAt,
       },
     });
+  });
+
+  it('accepts refreshed dates after reverting while keeping other edits', async () => {
+    get.mockResolvedValue({ data: active, response: new Response() });
+    const client = renderPage();
+    await screen.findByRole('switch');
+    select('start', '2027-02-16');
+    select('email', '2027-02-26');
+    select('email', '2027-02-25');
+
+    get.mockResolvedValue({
+      data: {
+        ...active,
+        emailIssuedAt: '2027-02-27T01:30:00Z',
+        endsAt: '2027-03-06T01:30:00Z',
+      },
+      response: new Response(),
+    });
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    await waitFor(() => expect(input('email').value).toBe('2027-02-27'));
+    expect(input('start').value).toBe('2027-02-16');
+    expect(screen.getByText('2027-03-06 10:30')).toBeTruthy();
   });
 
   it('keeps a failed edit available for retry', async () => {

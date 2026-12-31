@@ -9,15 +9,29 @@ import { $api } from '@/common/lib';
 import { ApiPaths, type CampusStatus } from '../models';
 import { useAdminAccess } from './use-admin';
 
-export const campusDate = (timestamp: string | null) =>
-  timestamp ? dayjs(timestamp).tz('Asia/Seoul').format('YYYY-MM-DD') : '';
+type CampusForm = {
+  enabled: boolean;
+  startsAt: string;
+  emailIssuedAt: string;
+};
 
-export const campusMidnight = (date: string) =>
-  date ? date + 'T00:00:00+09:00' : null;
+// Use a common calendar for KST wall times so the browser's timezone never shifts a date.
+const kstClock = (timestamp: string) => dayjs.utc(timestamp).add(9, 'hour');
 
-type Draft = Partial<
-  Pick<CampusStatus, 'enabled' | 'startsAt' | 'emailIssuedAt'>
->;
+const campusDate = (timestamp: string | null) =>
+  timestamp ? kstClock(timestamp).format('YYYY-MM-DD') : '';
+
+function previewTime(date: string, saved: string | null) {
+  if (!date) return null;
+  return saved && date === campusDate(saved)
+    ? kstClock(saved)
+    : dayjs.utc(new Date(date));
+}
+
+function toTimestamp(date: string, saved: string | null) {
+  // Preserve the original time when the admin reverts a date or edits only the toggle.
+  return saved && date === campusDate(saved) ? saved : date + 'T00:00:00+09:00';
+}
 
 function getStatus(
   policy: CampusStatus,
@@ -29,7 +43,7 @@ function getStatus(
 }
 
 export function useCampusAccess() {
-  const [draft, setDraft] = useState<Draft>({});
+  const [draft, setDraft] = useState<Partial<CampusForm>>({});
   const client = useQueryClient();
   const { isAdmin } = useAdminAccess();
   const query = $api.useQuery(
@@ -60,20 +74,19 @@ export function useCampusAccess() {
     },
   );
   const saved = query.data;
-  const form = saved && { ...saved, ...draft };
-  const change = (values: Draft) => {
+  const initial = saved && {
+    enabled: saved.enabled,
+    startsAt: campusDate(saved.startsAt),
+    emailIssuedAt: campusDate(saved.emailIssuedAt),
+  };
+  const form = initial && { ...initial, ...draft };
+  const change = (values: Partial<CampusForm>) => {
     mutation.reset();
     setDraft((current) => {
       const next = { ...current, ...values };
-      // Reverting a date should retain any original time of day from the API.
-      for (const field of ['startsAt', 'emailIssuedAt'] as const) {
-        if (
-          saved &&
-          next[field] !== undefined &&
-          campusDate(next[field]) === campusDate(saved[field])
-        ) {
-          delete next[field];
-        }
+      // A reverted field should follow subsequent policy refreshes.
+      for (const key of ['enabled', 'startsAt', 'emailIssuedAt'] as const) {
+        if (next[key] === initial?.[key]) delete next[key];
       }
       return next;
     });
@@ -82,18 +95,18 @@ export function useCampusAccess() {
     mutation.reset();
     setDraft({});
   };
-  const end = form?.emailIssuedAt
-    ? dayjs(form.emailIssuedAt).tz('Asia/Seoul').add(7, 'day')
-    : null;
-  const invalidWindow = Boolean(
-    form?.startsAt && end && !dayjs(form.startsAt).isBefore(end),
-  );
-  const dirty =
+  const start = saved && form && previewTime(form.startsAt, saved.startsAt);
+  const end =
     saved &&
     form &&
-    (saved.enabled !== form.enabled ||
-      campusDate(saved.startsAt) !== campusDate(form.startsAt) ||
-      campusDate(saved.emailIssuedAt) !== campusDate(form.emailIssuedAt));
+    previewTime(form.emailIssuedAt, saved.emailIssuedAt)?.add(7, 'day');
+  const invalidWindow = Boolean(start && end && !start.isBefore(end));
+  const dirty =
+    initial &&
+    form &&
+    (initial.enabled !== form.enabled ||
+      initial.startsAt !== form.startsAt ||
+      initial.emailIssuedAt !== form.emailIssuedAt);
   const canSave = Boolean(
     isAdmin &&
     dirty &&
@@ -103,9 +116,14 @@ export function useCampusAccess() {
     !mutation.isPending,
   );
   const save = () => {
-    if (!canSave || !form?.startsAt || !form.emailIssuedAt) return;
-    const { enabled, startsAt, emailIssuedAt } = form;
-    mutation.mutate({ body: { enabled, startsAt, emailIssuedAt } });
+    if (!canSave || !form || !saved) return;
+    mutation.mutate({
+      body: {
+        enabled: form.enabled,
+        startsAt: toTimestamp(form.startsAt, saved.startsAt),
+        emailIssuedAt: toTimestamp(form.emailIssuedAt, saved.emailIssuedAt),
+      },
+    });
   };
   return {
     isLoading: query.isLoading,
