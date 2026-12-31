@@ -40,6 +40,34 @@
     "additional": "Additional notice",
     "open_public": "View in Ziggle"
   },
+  "campus": {
+    "current": "Current",
+    "status": {
+      "unset": "Not set",
+      "active": "Active",
+      "paused": "Paused",
+      "scheduled": "Scheduled",
+      "ended": "Ended"
+    },
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "success": "Settings saved.",
+    "error": "Unable to save. Check the dates and try again.",
+    "confirm_title": "Stop new verifications?",
+    "confirm_note": "Saving stops new verifications. Existing readers keep access until their sessions expire.",
+    "stop": "Stop verifications",
+    "email": "Student email issue date",
+    "end": "New verifications close",
+    "grace": "New verifications close 7 days after email issuance. Verified readers retain access for 14 days from verification.",
+    "invalid": "The start must be earlier than the closing time, 7 days after email issuance.",
+    "start": "Verification start date",
+    "menu": "Campus access",
+    "title": "Temporary campus access",
+    "description": "People without a school account can verify on the GIST network to read notices.",
+    "toggle": "Allow new verifications",
+    "hint": "Only applies during the scheduled period."
+  },
   "permissions": {
     "title": "Admin permissions",
     "description": "Grant or revoke admin permission using a user UUID.",
