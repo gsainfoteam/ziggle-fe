@@ -70,11 +70,10 @@ export const useHandleNoticeEdit = () => {
         const koreanNotice = patchKorean
           ? await api
               .PATCH(ApiPaths.NoticeController_updateNotice, {
-                params: { path: { id: noticeId } },
+                params: { path: { id: noticeId }, query: { lang: 'ko' } },
                 body: {
                   deadline: deadline?.toISOString(),
                   body: koreanBody,
-                  lng: 'ko',
                 },
               })
               .then((res) => res.data)
@@ -84,11 +83,10 @@ export const useHandleNoticeEdit = () => {
         const englishNotice = patchEnglish
           ? await api
               .PATCH(ApiPaths.NoticeController_updateNotice, {
-                params: { path: { id: noticeId } },
+                params: { path: { id: noticeId }, query: { lang: 'en' } },
                 body: {
                   deadline: deadline?.toISOString(),
                   body: englishBody!,
-                  lng: 'en',
                 },
               })
               .then((res) => res.data)
