@@ -18,6 +18,7 @@ export function AdminCampusAccessFrame() {
     dirty,
     status,
     disabling,
+    warning,
     canSave,
     save,
     saving,
@@ -29,23 +30,20 @@ export function AdminCampusAccessFrame() {
   const busy = saving || confirming;
   const submit = async () => {
     if (!canSave || busy) return;
-    if (disabling) {
-      setConfirming(true);
-      try {
-        if (
-          !(await confirmDialog({
-            title: t('campus.confirm_title'),
-            description: t('campus.confirm_note'),
-            confirmLabel: t('campus.stop'),
-            destructive: true,
-          }))
-        )
-          return;
-      } finally {
-        setConfirming(false);
-      }
+    if (!disabling) return save();
+
+    setConfirming(true);
+    try {
+      const confirmed = await confirmDialog({
+        title: t('campus.confirm_title'),
+        description: t('campus.confirm_note'),
+        confirmLabel: t('campus.stop'),
+        destructive: true,
+      });
+      if (confirmed) await save();
+    } finally {
+      setConfirming(false);
     }
-    save();
   };
   const errorStatus = getAdminErrorStatus(error);
   const statuses = {
@@ -145,6 +143,13 @@ export function AdminCampusAccessFrame() {
             <p className="text-muted-foreground">{t('campus.grace')}</p>
           </div>
         </fieldset>
+        {warning && (
+          <p role="alert" className="text-sm text-red-500">
+            {warning === 'changed'
+              ? t('campus.changed')
+              : t('campus.check_failed')}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-red-500">
             {errorStatus === 403

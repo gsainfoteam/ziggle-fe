@@ -44,6 +44,9 @@ function getStatus(
 
 export function useCampusAccess() {
   const [draft, setDraft] = useState<Partial<CampusForm>>({});
+  const [warning, setWarning] = useState<'changed' | 'check_failed' | null>(
+    null,
+  );
   const client = useQueryClient();
   const { isAdmin } = useAdminAccess();
   const query = $api.useQuery(
@@ -81,6 +84,7 @@ export function useCampusAccess() {
   };
   const form = initial && { ...initial, ...draft };
   const change = (values: Partial<CampusForm>) => {
+    setWarning(null);
     mutation.reset();
     setDraft((current) => {
       const next = { ...current, ...values };
@@ -92,6 +96,7 @@ export function useCampusAccess() {
     });
   };
   const reset = () => {
+    setWarning(null);
     mutation.reset();
     setDraft({});
   };
@@ -115,8 +120,28 @@ export function useCampusAccess() {
     form.emailIssuedAt &&
     !mutation.isPending,
   );
-  const save = () => {
+  const disabling = saved?.enabled && !form?.enabled;
+  const save = async () => {
     if (!canSave || !form || !saved) return;
+    if (disabling) {
+      // Compare the policy from when the dialog opened, including the original times.
+      setWarning(null);
+      mutation.reset();
+      const latest = await query.refetch();
+      if (latest.isError || !latest.data) {
+        setWarning('check_failed');
+        return;
+      }
+      if (
+        latest.data.enabled !== saved.enabled ||
+        latest.data.startsAt !== saved.startsAt ||
+        latest.data.emailIssuedAt !== saved.emailIssuedAt
+      ) {
+        setDraft({});
+        setWarning('changed');
+        return;
+      }
+    }
     mutation.mutate({
       body: {
         enabled: form.enabled,
@@ -129,7 +154,8 @@ export function useCampusAccess() {
     isLoading: query.isLoading,
     refetch: query.refetch,
     status: saved && getStatus(saved),
-    disabling: saved?.enabled && !form?.enabled,
+    disabling,
+    warning,
     form,
     change,
     reset,

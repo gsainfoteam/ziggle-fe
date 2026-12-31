@@ -179,6 +179,74 @@ describe('campus access settings', () => {
     });
   });
 
+  it.each([true, false])(
+    'stops a stale confirmation and reloads the policy (background refresh: %s)',
+    async (refresh) => {
+      get.mockResolvedValue({ data: active, response: new Response() });
+      let finish!: (confirmed: boolean) => void;
+      confirm.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const client = renderPage();
+      const toggle = (await screen.findByRole('switch')) as HTMLInputElement;
+      select('start', '2027-02-16');
+      fireEvent.click(toggle);
+      fireEvent.click(save());
+
+      const latest = {
+        ...active,
+        emailIssuedAt: '2027-02-27T01:30:00Z',
+        endsAt: '2027-03-06T01:30:00Z',
+      };
+      get.mockResolvedValue({ data: latest, response: new Response() });
+      if (refresh) {
+        await act(async () => {
+          await client.refetchQueries();
+        });
+        await waitFor(() => expect(input('email').value).toBe('2027-02-27'));
+      }
+      await act(async () => finish(true));
+      await screen.findByText('campus.changed');
+      expect(patch).not.toHaveBeenCalled();
+      expect(toggle.checked).toBe(true);
+      expect(input('start').value).toBe('2027-02-14');
+      expect(input('email').value).toBe('2027-02-27');
+      expect(save().disabled).toBe(true);
+
+      confirm.mockResolvedValueOnce(true);
+      patch.mockResolvedValue({ data: { ...latest, enabled: false } });
+      fireEvent.click(toggle);
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.click(save());
+      await screen.findByText('campus.success');
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(patch).toHaveBeenCalledWith('/auth/campus/policy', {
+        body: {
+          enabled: false,
+          startsAt: latest.startsAt,
+          emailIssuedAt: latest.emailIssuedAt,
+        },
+      });
+    },
+  );
+
+  it('keeps edits without saving when the confirmation check fails', async () => {
+    get.mockResolvedValueOnce({ data: active, response: new Response() });
+    renderPage();
+    fireEvent.click(await screen.findByRole('switch'));
+    select('start', '2027-02-16');
+    confirm.mockResolvedValueOnce(true);
+    get.mockRejectedValueOnce(new Error('Network error'));
+    fireEvent.click(save());
+    await screen.findByText('campus.check_failed');
+    expect(patch).not.toHaveBeenCalled();
+    expect(input('start').value).toBe('2027-02-16');
+    expect(save().disabled).toBe(false);
+  });
+
   it('accepts refreshed dates after reverting while keeping other edits', async () => {
     get.mockResolvedValue({ data: active, response: new Response() });
     const client = renderPage();

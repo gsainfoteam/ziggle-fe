@@ -55,6 +55,8 @@
     "success": "Settings saved.",
     "error": "Unable to save. Check the dates and try again.",
     "confirm_title": "Stop new verifications?",
+    "changed": "The settings changed while you were confirming. Your edits were not saved. Review the latest settings and try again.",
+    "check_failed": "We couldn't load the latest settings, so your edits were not saved. Please try again.",
     "confirm_note": "Saving stops new verifications. Existing readers keep access until their sessions expire.",
     "stop": "Stop verifications",
     "email": "Student email issue date",
