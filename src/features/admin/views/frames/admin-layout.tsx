@@ -4,6 +4,7 @@ import {
   ShieldCheckIcon,
   NewspaperIcon,
   UsersIcon,
+  WifiHighIcon,
   ArrowLeftIcon,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,9 @@ import { useTranslation } from 'react-i18next';
 import { Button, Loading, ZiggleLogo } from '@/common/components';
 
 import { useAdminAccess } from '../../viewmodels';
+
+const menuLink =
+  'hover:bg-muted flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center text-xs break-keep md:flex-row md:gap-3 md:px-4 md:py-3 md:text-left md:text-sm';
 
 export function AdminLayout() {
   const { user, isAdmin, isLoading, error, refetch } = useAdminAccess();
@@ -48,11 +52,14 @@ export function AdminLayout() {
           <ShieldCheckIcon className="text-primary size-5" />
           {t('title')}
         </div>
-        <nav aria-label={t('navigation')} className="flex gap-2 md:flex-col">
+        <nav
+          aria-label={t('navigation')}
+          className="grid grid-cols-3 gap-1 md:grid-cols-1 md:gap-2"
+        >
           <Link
             to="/admin/notices"
             search={{ page: 0 }}
-            className="hover:bg-muted flex items-center gap-3 rounded-xl px-4 py-3 text-sm"
+            className={menuLink}
             activeProps={{
               className: 'bg-secondary text-primary font-semibold',
             }}
@@ -62,13 +69,23 @@ export function AdminLayout() {
           </Link>
           <Link
             to="/admin/permissions"
-            className="hover:bg-muted flex items-center gap-3 rounded-xl px-4 py-3 text-sm"
+            className={menuLink}
             activeProps={{
               className: 'bg-secondary text-primary font-semibold',
             }}
           >
             <UsersIcon className="size-5" />
             {t('permissions.title')}
+          </Link>
+          <Link
+            to="/admin/campus-access"
+            className={menuLink}
+            activeProps={{
+              className: 'bg-secondary text-primary font-semibold',
+            }}
+          >
+            <WifiHighIcon className="size-5" />
+            {t('campus.menu')}
           </Link>
         </nav>
         <div className="mt-auto hidden space-y-4 md:block">
